@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terapia Bilateral</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial;
+            background: #1a1a1a;
+            color: white;
+            text-align: center;
+        }
+        h1 { color: #4CAF50; }
+        button {
+            padding: 15px 30px;
+            margin: 10px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .lenta { background: #4CAF50; color: white; }
+        .media { background: #FF9800; color: white; }
+        .rapida { background: #f44336; color: white; }
+        #ball {
+            width: 100px;
+            height: 100px;
+            background: #4CAF50;
+            border-radius: 50%;
+            margin: 50px auto;
+            box-shadow: 0 0 30px #4CAF50;
+            transition: margin-left 0.5s;
+        }
+    </style>
+</head>
+<body>
+    <h1>Terapia Bilateral</h1>
+    <p>Teste de funcionamento</p>
+    
+    <div id="ball"></div>
+    
+    <button class="lenta" onclick="mover('lenta')">Lenta</button>
+    <button class="media" onclick="mover('media')">Média</button>
+    <button class="rapida" onclick="mover('rapida')">Rápida</button>
+    <button onclick="parar()">Parar</button>
+
+    <script>
+        let intervalo;
+        
+        function mover(velocidade) {
+            if (intervalo) clearInterval(intervalo);
+            
+            const tempos = {
+                lenta: 2000,
+                media: 1000,
+                rapida: 400
+            };
+            
+            let direita = true;
+            intervalo = setInterval(() => {
+                const ball = document.getElementById('ball');
+                if (direita) {
+                    ball.style.marginLeft = '200px';
+                } else {
+                    ball.style.marginLeft = '0px';
+                }
+                direita = !direita;
+            }, tempos[velocidade]);
+        }
+        
+        function parar() {
+            if (intervalo) clearInterval(intervalo);
+            document.getElementById('ball').style.marginLeft = '0px';
+        }
+    </script>
+</body>
+</html>
