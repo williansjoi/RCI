@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Terapia Bilateral - Videoconferência</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #video-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            background: #000;
+        }
+
+        /* Vídeo remoto (paciente) */
+        #remote-video {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 45%;
+            max-width: 400px;
+            height: auto;
+            border-radius: 12px;
+            border: 3px solid #4CAF50;
+            background: #2a2a2a;
+            z-index: 10;
+            object-fit: cover;
+            aspect-ratio: 4/3;
+        }
+
+        /* Vídeo local (terapeuta) */
+        #local-video {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 30%;
+            max-width: 300px;
+            height: auto;
+            border-radius: 12px;
+            border: 3px solid #2196F3;
+            background: #2a2a2a;
+            z-index: 10;
+            object-fit: cover;
+            aspect-ratio: 4/3;
+        }
+
+        /* Container da bolinha de estimulação */
+        #stimulation-container {
+            position: absolute;
+            bottom: 50px;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+        }
+
+        /* Bolinha de estimulação */
+        #ball {
+            width: 80px;
+            height: 80px;
+            background: #4CAF50;
+            border-radius: 50%;
+            box-shadow: 0 0 30px #4CAF50, 0 0 60px #4CAF50;
+            position: absolute;
+            transition: left 0.1s linear;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* Trilho da bolinha */
+        .track {
+            width: 90%;
+            max-width: 800px;
+            height: 4px;
+            background: rgba(255,255,255,0.3);
+            position: relative;
+            margin: 0 auto;
+        }
+
+        /* Controles do terapeuta */
+        #therapist-controls {
+            position: absolute;
+            bottom: 220px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 50px;
+            display: flex;
+            gap: 20px;
+            z-index: 30;
+            backdrop-filter: blur(10px);
+            border: 1px solid #444;
+        }
+
+        .control-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-slow {
+            background: #4CAF50;
+        }
+        
+        .btn-medium {
+            background: #FF9800;
+        }
+        
+        .btn-fast {
+            background: #f44336;
+        }
+
+        .btn-stop {
+            background: #9e9e9e;
+        }
+
+        /* Tela de entrada */
+        #entry-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .entry-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .entry-box h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .entry-box input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        .entry-box button {
+            width: 100%;
+            padding: 15px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .role-selector {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .role-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .role-btn.selected {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+
+        #room-link {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            background: #2196F3 !important;
+            margin-top: 5px !important;
+        }
+
+        #status {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            font-size: 12px;
+            z-index: 40;
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela de entrada -->
+    <div id="entry-screen">
+        <div class="entry-box">
+            <h1>Terapia Bilateral</h1>
+            <p>Digite seu nome para entrar</p>
+            <input type="text" id="username" placeholder="Seu nome" value="Terapeuta">
+            
+            <div class="role-selector">
+                <button class="role-btn selected" id="therapist-role">Terapeuta</button>
+                <button class="role-btn" id="patient-role">Paciente</button>
+            </div>
+
+            <button id="join-btn">Entrar na Sala</button>
+
+            <div id="room-link" style="display: none;">
+                <p>Compartilhe este link com o paciente:</p>
+                <p id="link-display"></p>
+                <button class="copy-btn" id="copy-link">Copiar Link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container principal de vídeo -->
+    <div id="video-container" style="display: none;">
+        <video id="local-video" autoplay playsinline muted></video>
+        <video id="remote-video" autoplay playsinline></video>
+        
+        <div id="stimulation-container">
+            <div class="track">
+                <div id="ball"></div>
+            </div>
+        </div>
+
+        <div id="therapist-controls">
+            <button class="control-btn btn-slow" onclick="setSpeed('slow')">Lenta</button>
+            <button class="control-btn btn-medium" onclick="setSpeed('medium')">Média</button>
+            <button class="control-btn btn-fast" onclick="setSpeed('fast')">Rápida</button>
+            <button class="control-btn btn-stop" onclick="stopStimulation()">Parar</button>
+        </div>
+
+        <div id="status">Conectando...</div>
+    </div>
+
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <script>
+        // Configuração global
+        let peer = null;
+        let conn = null;
+        let call = null;
+        let localStream = null;
+        let currentSpeed = null;
+        let ballInterval = null;
+        let isTherapist = true;
+        let roomId = null;
+        
+        const ball = document.getElementById('ball');
+        const localVideo = document.getElementById('local-video');
+        const remoteVideo = document.getElementById('remote-video');
+        const entryScreen = document.getElementById('entry-screen');
+        const videoContainer = document.getElementById('video-container');
+        const therapistControls = document.getElementById('therapist-controls');
+        const statusDiv = document.getElementById('status');
+
+        // Velocidades de movimento (ms por movimento)
+        const speeds = {
+            slow: 2000,    // 2 segundos para ir e voltar
+            medium: 1000,  // 1 segundo
+            fast: 400      // 0.4 segundos
+        };
+
+        // Seleção de papel
+        document.getElementById('therapist-role').addEventListener('click', function() {
+            this.classList.add('selected');
+            document.getElementById('patient-role').classList.remove('selected');
+            isTherapist = true;
+        });
+
+        document.getElementById('patient-role').addEventListener('click', function() {
+            this.classList.add('selected');
+            document.getElementById('therapist-role').classList.remove('selected');
+            isTherapist = false;
+        });
+
+        // Entrar na sala
+        document.getElementById('join-btn').addEventListener('click', async function() {
+            const username = document.getElementById('username').value || 'Usuário';
+            
+            // Gerar ID da sala
+            roomId = Math.random().toString(36).substring(2, 8);
+            
+            if (isTherapist) {
+                // Terapeuta cria a sala
+                const roomLink = window.location.href.split('#')[0] + '#room=' + roomId;
+                document.getElementById('link-display').textContent = roomLink;
+                document.getElementById('room-link').style.display = 'block';
+                
+                // Iniciar como terapeuta
+                await startTherapist(roomId, username);
+            } else {
+                // Paciente entra
+                await startPatient(roomId, username);
+            }
+        });
+
+        // Copiar link
+        document.getElementById('copy-link').addEventListener('click', function() {
+            const link = document.getElementById('link-display').textContent;
+            navigator.clipboard.writeText(link);
+            alert('Link copiado!');
+        });
+
+        // Iniciar como terapeuta
+        async function startTherapist(roomId, username) {
+            try {
+                // Pegar mídia
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                localVideo.srcObject = localStream;
+
+                // Criar Peer
+                peer = new Peer('therapist-' + roomId);
+                
+                peer.on('open', (id) => {
+                    statusDiv.textContent = 'Aguardando paciente...';
+                });
+
+                peer.on('connection', (connection) => {
+                    conn = connection;
+                    statusDiv.textContent = 'Paciente conectado!';
+                    
+                    conn.on('data', (data) => {
+                        if (data.type === 'speed' && !isTherapist) {
+                            // Paciente recebe velocidade
+                            setBallSpeed(data.speed);
+                        }
+                    });
+                });
+
+                peer.on('call', (incomingCall) => {
+                    call = incomingCall;
+                    call.answer(localStream);
+                    
+                    call.on('stream', (remoteStream) => {
+                        remoteVideo.srcObject = remoteStream;
+                        statusDiv.textContent = 'Em consulta - Controles disponíveis';
+                    });
+                });
+
+                // Mostrar interface
+                entryScreen.style.display = 'none';
+                videoContainer.style.display = 'block';
+                therapistControls.style.display = 'flex'; // Só terapeuta vê os controles
+
+            } catch (error) {
+                alert('Erro ao acessar câmera: ' + error.message);
+            }
+        }
+
+        // Iniciar como paciente
+        async function startPatient(roomId, username) {
+            try {
+                // Pegar mídia
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                localVideo.srcObject = localStream;
+
+                // Conectar ao terapeuta
+                peer = new Peer('patient-' + roomId + '-' + Math.random());
+                
+                peer.on('open', () => {
+                    // Conectar ao terapeuta
+                    conn = peer.connect('therapist-' + roomId);
+                    
+                    conn.on('open', () => {
+                        statusDiv.textContent = 'Conectado ao terapeuta';
+                    });
+                    
+                    conn.on('data', (data) => {
+                        if (data.type === 'speed') {
+                            setBallSpeed(data.speed);
+                        }
+                    });
+                });
+
+                // Chamar o terapeuta
+                setTimeout(() => {
+                    call = peer.call('therapist-' + roomId, localStream);
+                    
+                    call.on('stream', (remoteStream) => {
+                        remoteVideo.srcObject = remoteStream;
+                    });
+                }, 1000);
+
+                // Mostrar interface
+                entryScreen.style.display = 'none';
+                videoContainer.style.display = 'block';
+                therapistControls.style.display = 'none'; // Paciente não vê os controles
+
+            } catch (error) {
+                alert('Erro ao acessar câmera: ' + error.message);
+            }
+        }
+
+        // Controles de velocidade (só funcionam para terapeuta)
+        function setSpeed(speed) {
+            if (!isTherapist) return; // Só terapeuta controla
+            
+            currentSpeed = speed;
+            
+            // Enviar comando para o paciente
+            if (conn && conn.open) {
+                conn.send({
+                    type: 'speed',
+                    speed: speed
+                });
+            }
+            
+            // Iniciar movimento
+            startBallMovement(speed);
+        }
+
+        function stopStimulation() {
+            if (!isTherapist) return;
+            
+            if (ballInterval) {
+                clearInterval(ballInterval);
+                ballInterval = null;
+            }
+            
+            // Parar bolinha no centro
+            ball.style.left = '50%';
+            
+            // Enviar comando para paciente
+            if (conn && conn.open) {
+                conn.send({
+                    type: 'speed',
+                    speed: 'stop'
+                });
+            }
+        }
+
+        function setBallSpeed(speed) {
+            if (speed === 'stop') {
+                if (ballInterval) {
+                    clearInterval(ballInterval);
+                    ballInterval = null;
+                }
+                ball.style.left = '50%';
+            } else {
+                startBallMovement(speed);
+            }
+        }
+
+        function startBallMovement(speed) {
+            if (ballInterval) {
+                clearInterval(ballInterval);
+            }
+
+            const track = document.querySelector('.track');
+            let goingRight = true;
+            
+            ballInterval = setInterval(() => {
+                const trackWidth = track.offsetWidth;
+                const ballWidth = ball.offsetWidth;
+                const maxLeft = trackWidth - ballWidth;
+                
+                if (goingRight) {
+                    ball.style.left = (maxLeft) + 'px';
+                } else {
+                    ball.style.left = '0px';
+                }
+                
+                goingRight = !goingRight;
+            }, speeds[speed]);
+        }
+
+        // Verificar se há room na URL
+        if (window.location.hash.includes('room=')) {
+            roomId = window.location.hash.split('room=')[1];
+            document.getElementById('username').value = 'Paciente';
+            document.getElementById('patient-role').click();
+            document.getElementById('join-btn').click();
+        }
+
+        // Lidar com fechamento
+        window.onbeforeunload = function() {
+            if (call) call.close();
+            if (peer) peer.destroy();
+            if (localStream) localStream.getTracks().forEach(track => track.stop());
+        };
+    </script>
+</body>
+</html>
